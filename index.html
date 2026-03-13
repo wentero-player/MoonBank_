@@ -1,0 +1,400 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Moon Bank | Full Experience</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap');
+
+        :root {
+            --bg: #0b0b15;
+            --accent: #7b61ff;
+            --accent-glow: rgba(123, 97, 255, 0.6);
+            --surface: #161625;
+            --text: #ffffff;
+            --text-dim: #8e8e9e;
+            --spring: cubic-bezier(0.5, 1.5, 0.5, 1);
+            --card-main: linear-gradient(135deg, #7b61ff 0%, #3f2b96 100%);
+            --card-locked: linear-gradient(135deg, #2c2c3a 0%, #1a1a24 100%);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+        
+        body, html { 
+            margin: 0; padding: 0; background: var(--bg); color: var(--text);
+            height: 100%; width: 100%; overflow: hidden; 
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        /* --- Animations --- */
+        @keyframes popIn {
+            0% { transform: scale(0.8) translateY(100px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(30px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* --- Screens --- */
+        .screen {
+            position: fixed; inset: 0; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; padding: 30px;
+            background: var(--bg); z-index: 100; opacity: 0;
+            transition: 0.6s var(--spring); transform: scale(1.1);
+            pointer-events: none;
+        }
+        .screen.active { opacity: 1; transform: scale(1); pointer-events: all; }
+
+        /* --- UI Elements --- */
+        .moon-logo {
+            width: 70px; height: 70px; border-radius: 50%;
+            box-shadow: -18px 12px 0 0 var(--accent);
+            transform: rotate(-15deg); filter: drop-shadow(0 0 20px var(--accent-glow));
+            margin-bottom: 40px;
+        }
+
+        /* --- Old Pin Design --- */
+        #pin-display { 
+            font-size: 50px; color: var(--accent); margin: 30px 0; 
+            letter-spacing: 12px; font-weight: 900; 
+            text-shadow: 0 0 20px var(--accent-glow); height: 60px; 
+        }
+        .pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .pin-btn { 
+            width: 80px; height: 80px; background: var(--surface); 
+            border: 2px solid rgba(255,255,255,0.05); border-radius: 25px; 
+            font-size: 26px; font-weight: 900; color: white; 
+            transition: 0.2s var(--spring); 
+        }
+        .pin-btn:active { transform: scale(0.8); background: var(--accent); box-shadow: 0 0 30px var(--accent-glow); }
+
+        /* --- App Interface --- */
+        .app-header {
+            padding: 55px 20px 10px; display: flex; justify-content: space-between;
+            align-items: center; position: relative; width: 100%;
+        }
+        .nick-tag {
+            position: absolute; left: 50%; transform: translateX(-50%);
+            font-size: 11px; font-weight: 800; color: var(--text-dim);
+            text-transform: uppercase; letter-spacing: 2px;
+        }
+        .header-btn {
+            padding: 10px 18px; border: 2px solid var(--accent);
+            border-radius: 20px; font-size: 10px; font-weight: 900;
+            text-transform: uppercase; color: white; transition: 0.3s;
+            background: rgba(123, 97, 255, 0.15);
+        }
+        .header-btn:active { transform: scale(0.85); background: var(--accent); }
+
+        /* --- Card Slider --- */
+        .slider-container { width: 100%; overflow: hidden; padding: 20px 0; position: relative; }
+        .track { display: flex; transition: 0.8s var(--spring); width: 200%; }
+        .slide { width: 50%; padding: 0 20px; position: relative; }
+        
+        .card {
+            height: 220px; border-radius: 40px; padding: 35px;
+            display: flex; flex-direction: column; justify-content: space-between;
+            position: relative; overflow: hidden; box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            border: 2px solid rgba(255,255,255,0.05); transition: 0.3s;
+        }
+        .card:active { transform: scale(0.96); }
+        .card-main { background: var(--card-main); }
+        .card-locked { background: var(--card-locked); opacity: 0.5; }
+        
+        .card h2 { font-size: 42px; font-weight: 900; margin: 0; letter-spacing: -1px; }
+        .card-chip { width: 45px; height: 35px; background: rgba(255,255,255,0.2); border-radius: 8px; }
+
+        .arrow-nav {
+            position: absolute; top: 50%; transform: translateY(-50%);
+            width: 50px; height: 50px; background: var(--surface);
+            border: 2px solid var(--accent); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-weight: 900; z-index: 10; transition: 0.4s var(--spring);
+        }
+        .arrow-right { right: 35px; }
+        .arrow-left { left: 35px; transform: translateY(-50%) rotate(180deg); }
+
+        /* --- Menu Section --- */
+        .menu-wrapper { transition: 0.5s ease; opacity: 1; transform: translateY(0); }
+        .menu-hidden { opacity: 0; transform: translateY(30px); pointer-events: none; }
+
+        .grid-menu { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; padding: 25px; }
+        .menu-item { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .menu-btn {
+            width: 100%; aspect-ratio: 1; background: var(--surface);
+            border-radius: 25px; display: flex; align-items: center; justify-content: center;
+            font-size: 26px; border: 1px solid rgba(255,255,255,0.05);
+            transition: 0.3s var(--spring);
+        }
+        .menu-btn:active { transform: scale(1.15) translateY(-5px); background: var(--accent); }
+        .menu-item label { font-size: 9px; font-weight: 800; color: var(--text-dim); text-transform: uppercase; }
+
+        .locked-msg {
+            position: absolute; width: 100%; text-align: center; 
+            top: 480px; left: 0; opacity: 0; transition: 0.5s;
+            pointer-events: none; color: #ff4d4d; font-weight: 900; letter-spacing: 2px;
+        }
+        .locked-msg.active { opacity: 1; transform: translateY(-20px); }
+
+        /* --- History --- */
+        .history-section {
+            flex: 1; background: #08080e; border-radius: 50px 50px 0 0;
+            padding: 40px 30px; border-top: 2px solid rgba(123, 97, 255, 0.2);
+            overflow-y: auto;
+        }
+        .history-section h3 { font-size: 11px; color: var(--text-dim); letter-spacing: 3px; margin-bottom: 25px; }
+        .tx-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 20px 0; border-bottom: 1px solid rgba(255,255,255,0.03);
+            animation: slideIn 0.4s ease;
+        }
+
+        /* --- Modals --- */
+        .modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+            display: none; align-items: center; justify-content: center;
+            z-index: 1000; backdrop-filter: blur(15px);
+        }
+        .modal-box {
+            width: 90%; max-width: 400px; background: var(--surface);
+            border-radius: 40px; padding: 40px; border: 2px solid var(--accent);
+            animation: popIn 0.5s var(--spring);
+        }
+
+        .input-luxe {
+            width: 100%; padding: 22px; background: #111; border: 1px solid #333;
+            border-radius: 25px; color: white; font-size: 18px; font-weight: 700;
+            text-align: center; margin-bottom: 20px; transition: 0.3s;
+        }
+        .btn-luxe {
+            width: 100%; padding: 22px; background: var(--accent); color: white;
+            border: none; border-radius: 25px; font-weight: 900; font-size: 16px;
+            cursor: pointer; box-shadow: 0 15px 30px var(--accent-glow);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="scr-auth" class="screen active">
+        <div class="moon-logo"></div>
+        <h1 style="font-size: 32px; margin-bottom: 40px; font-weight: 900;">Moon Bank</h1>
+        <input type="text" id="nick-input" class="input-luxe" placeholder="Твое имя" autocomplete="off" style="max-width:320px">
+        <button class="btn-luxe" onclick="toPin()" style="max-width:320px">Продолжить</button>
+    </div>
+
+    <div id="scr-pin" class="screen">
+        <div class="moon-logo" style="transform: scale(0.6) rotate(-15deg);"></div>
+        <div id="pin-display">____</div>
+        <div class="pin-grid">
+            <script>for(let i=1; i<=9; i++) document.write(`<button class="pin-btn" onclick="addPin(${i})">${i}</button>`);</script>
+            <button class="pin-btn" onclick="clearPin()">C</button>
+            <button class="pin-btn" onclick="addPin(0)">0</button>
+            <button class="pin-btn" onclick="clearPin()">←</button>
+        </div>
+    </div>
+
+    <div id="scr-load" class="screen">
+        <div class="moon-logo" style="animation: spin 2s infinite linear;"></div>
+        <p style="font-weight: 900; letter-spacing: 5px; color: var(--accent); margin-top:20px;">ЗАГРУЗКА...</p>
+    </div>
+
+    <div id="app" style="display:none; flex-direction:column; height:100vh; opacity:0; transition: 1s;">
+        <div class="app-header">
+            <div class="header-btn" onclick="openM('m-admin')">Настройки</div>
+            <div class="nick-tag" id="user-display">USER</div>
+            <div class="header-btn" style="border-color: #ff4d4d;" onclick="location.reload()">Выход</div>
+        </div>
+
+        <div style="padding: 20px 25px;">
+            <h1 style="margin:0; font-size: 32px; font-weight: 900;">Moon Bank</h1>
+        </div>
+
+        <div class="slider-container">
+            <div class="track" id="track">
+                <div class="slide">
+                    <div class="card card-main" onclick="openM('m-details')">
+                        <div class="card-chip"></div>
+                        <h2 id="balance-text">0.00 ₽</h2>
+                        <div style="font-weight: 800; opacity: 0.7; letter-spacing: 3px;">**** 4482</div>
+                    </div>
+                    <div class="arrow-nav arrow-right" onclick="moveSlide(1)">→</div>
+                </div>
+                <div class="slide">
+                    <div class="card card-locked">
+                        <div class="card-chip" style="background: rgba(255,255,255,0.05);"></div>
+                        <h2 style="color: #444;">LOCKED</h2>
+                        <div style="font-weight: 800; color: #444; letter-spacing: 3px;">**** 0001</div>
+                    </div>
+                    <div class="arrow-nav arrow-left" onclick="moveSlide(0)">→</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="menu-area" class="menu-wrapper">
+            <div class="grid-menu">
+                <div class="menu-item" onclick="openM('m-pay')"><div class="menu-btn">⇄</div><label>Перевод</label></div>
+                <div class="menu-item" onclick="openM('m-acc')"><div class="menu-btn">🏛</div><label>Счета</label></div>
+                <div class="menu-item" onclick="openM('m-pig')"><div class="menu-btn">🏺</div><label>Копилка</label></div>
+                <div class="menu-item" onclick="openM('m-cas')"><div class="menu-btn" style="color: gold;">🪐</div><label>Казино</label></div>
+            </div>
+        </div>
+        <div id="locked-status-msg" class="locked-msg">КАРТА НЕДОСТУПНА</div>
+
+        <div class="history-section">
+            <h3>ИСТОРИЯ ОПЕРАЦИЙ (Wentero By Gemini AI)</h3>
+            <div id="history-list">
+                <div style="text-align:center; padding-top: 40px; color: #222; font-weight: 900;">ЛОГ ПУСТ</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="m-admin" class="modal" onclick="closeM(event)"><div class="modal-box"><h2>Админ-панель</h2><input type="number" id="adm-val" class="input-luxe" placeholder="Сумма"><button class="btn-luxe" onclick="execAdm()">Начислить</button></div></div>
+    <div id="m-pay" class="modal" onclick="closeM(event)"><div class="modal-box"><h2>Перевод</h2><input type="number" id="pay-val" class="input-luxe" placeholder="Сумма"><button class="btn-luxe" onclick="execPay()">Отправить</button></div></div>
+    <div id="m-pig" class="modal" onclick="closeM(event)"><div class="modal-box"><h2>Копилка Moon</h2><input type="number" id="pig-val" class="input-luxe" placeholder="Сумма"><button class="btn-luxe" onclick="execPig()">Отложить</button></div></div>
+    <div id="m-acc" class="modal" onclick="closeM(event)"><div class="modal-box"><h2>Мои счета</h2><p style="color: var(--text-dim)">Основной баланс: Активен (4482)</p></div></div>
+    
+    <div id="m-details" class="modal" onclick="closeM(event)">
+        <div class="modal-box">
+            <h3>Реквизиты</h3>
+            <div id="card-data-box" style="background: #000; padding: 25px; border-radius: 20px; font-family: monospace; color: var(--accent); font-size: 18px; line-height: 1.8;"></div>
+        </div>
+    </div>
+
+    <div id="m-cas" class="modal" onclick="closeM(event)">
+        <div class="modal-box" style="text-align: center;">
+            <h2 style="color: gold;">MOON SLOTS</h2>
+            <div id="slots-ui" style="font-size: 42px; margin: 30px 0; background: #111; padding: 25px; border-radius: 25px;">🌑 🌑 🌑</div>
+            <input type="number" id="bet-val" class="input-luxe" placeholder="Ваша ставка">
+            <button class="btn-luxe" style="background: gold; color: #000;" onclick="execSpin()">ИГРАТЬ</button>
+        </div>
+    </div>
+
+    <script>
+        let balance = 0, user = "", pin = "";
+        const slotSyms = ["🌑", "🪐", "💎", "⭐", "🌙"];
+
+        function toPin() {
+            user = document.getElementById('nick-input').value;
+            if(!user) return alert("Введите имя!");
+            switchScreen('scr-auth', 'scr-pin');
+        }
+
+        function addPin(n) {
+            if(pin.length < 4) {
+                pin += n;
+                document.getElementById('pin-display').innerText = "*".repeat(pin.length) + "_".repeat(4-pin.length);
+                if(pin.length === 4) {
+                    switchScreen('scr-pin', 'scr-load');
+                    setTimeout(() => {
+                        switchScreen('scr-load', 'app');
+                        document.getElementById('app').style.display = 'flex';
+                        setTimeout(() => {
+                            document.getElementById('app').style.opacity = '1';
+                            document.getElementById('user-display').innerText = user;
+                        }, 50);
+                    }, 1800);
+                }
+            }
+        }
+
+        function clearPin() { pin = ""; document.getElementById('pin-display').innerText = "____"; }
+
+        function switchScreen(f, t) {
+            document.getElementById(f).classList.remove('active');
+            setTimeout(() => {
+                document.getElementById(f).style.display = 'none';
+                const next = document.getElementById(t);
+                next.style.display = 'flex';
+                setTimeout(() => next.classList.add('active'), 50);
+            }, 600);
+        }
+
+        function moveSlide(i) {
+            document.getElementById('track').style.transform = `translateX(-${i*50}%)`;
+            if(i === 1) {
+                document.getElementById('menu-area').classList.add('menu-hidden');
+                document.getElementById('locked-status-msg').classList.add('active');
+            } else {
+                document.getElementById('menu-area').classList.remove('menu-hidden');
+                document.getElementById('locked-status-msg').classList.remove('active');
+            }
+        }
+
+        function openM(id) {
+            if(id === 'm-details') {
+                document.getElementById('card-data-box').innerHTML = `
+                    4482 1220 ${Math.floor(1000+Math.random()*8999)} ${Math.floor(1000+Math.random()*8999)}<br>
+                    EXP: 09/28<br>CVV: ${Math.floor(100+Math.random()*899)}
+                `;
+            }
+            document.getElementById(id).style.display = 'flex';
+        }
+
+        function closeM(e) {
+            if(e === null || e.target.classList.contains('modal')) {
+                document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('balance-text').innerText = balance.toLocaleString('ru-RU', {minimumFractionDigits: 2}) + " ₽";
+        }
+
+        function addLog(name, val, type) {
+            const list = document.getElementById('history-list');
+            if(list.innerText.includes("ЛОГ ПУСТ")) list.innerHTML = "";
+            const div = document.createElement('div');
+            div.className = "tx-row";
+            div.innerHTML = `<span>${name}</span><b style="color:${type==='pos'?'#00ff88':'#ff4d4d'}">${type==='pos'?'+':'-'}${val} ₽</b>`;
+            list.prepend(div);
+        }
+
+        function execAdm() {
+            let v = parseFloat(document.getElementById('adm-val').value);
+            if(v > 0) { balance += v; updateUI(); addLog("ЗАЧИСЛЕНИЕ (ADM)", v, 'pos'); closeM(null); }
+        }
+
+        function execPay() {
+            let v = parseFloat(document.getElementById('pay-val').value);
+            if(v > balance) return alert("Недостаточно средств!");
+            if(v > 0) { balance -= v; updateUI(); addLog("ПЕРЕВОД", v, 'neg'); closeM(null); }
+        }
+
+        function execPig() {
+            let v = parseFloat(document.getElementById('pig-val').value);
+            if(v > balance) return alert("Недостаточно средств!");
+            if(v > 0) { balance -= v; updateUI(); addLog("В КОПИЛКУ", v, 'neg'); closeM(null); }
+        }
+
+        function execSpin() {
+            let b = parseFloat(document.getElementById('bet-val').value);
+            if(!b || b > balance) return alert("Недостаточно средств!");
+            balance -= b; updateUI();
+            let count = 0;
+            let iv = setInterval(() => {
+                document.getElementById('slots-ui').innerText = `${slotSyms[Math.floor(Math.random()*5)]} ${slotSyms[Math.floor(Math.random()*5)]} ${slotSyms[Math.floor(Math.random()*5)]}`;
+                if(++count > 15) {
+                    clearInterval(iv);
+                    const res = document.getElementById('slots-ui').innerText.split(" ");
+                    if(res[0] === res[1] && res[1] === res[2]) {
+                        balance += b*10; addLog("СЛОТЫ (X10)", b*10, 'pos');
+                    } else if(res[0] === res[1] || res[1] === res[2] || res[0] === res[2]) {
+                        balance += b*2; addLog("СЛОТЫ (X2)", b*2, 'pos');
+                    } else {
+                        addLog("СЛОТЫ (ПРОИГРЫШ)", b, 'neg');
+                    }
+                    updateUI();
+                }
+            }, 80);
+        }
+    </script>
+</body>
+</html>
